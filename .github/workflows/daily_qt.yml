@@ -1,0 +1,47 @@
+name: Daily Living Life QT Sync
+
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+    inputs:
+      qt_date:
+        description: "특정 날짜 테스트 (YYYY-MM-DD, 비워두면 오늘 KST)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch today's QT and generate guide
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          QT_DATE: ${{ github.event.inputs.qt_date }}
+        run: python scripts/fetch_qt.py
+
+      - name: Commit and push updated QT data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/qt_data.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update daily QT data ($(date +'%Y-%m-%d'))"
+            git push
+          fi
