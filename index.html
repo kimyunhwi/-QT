@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="warm" data-fontsize="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나의 생명의삶 QT — 자동 동기화 개인 묵상 웹앱</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3ECE1;
+      --bg-highlight: #FEF3C7;
+      --text-main: #2A211B;
+      --text-muted: #6E5F53;
+      --accent: #7C4D2B;
+      --accent-soft: #EFE3D3;
+      --border: #E8DFD1;
+      --scripture-size: 1.05rem;
+      --scripture-lh: 1.85;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --bg-highlight: #DBEAFE;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --accent: #2563EB;
+      --accent-soft: #EFF6FF;
+      --border: #E2E8F0;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #141210;
+      --bg-card: #1F1C19;
+      --bg-subtle: #2A2622;
+      --bg-highlight: #4A3820;
+      --text-main: #F4EFE9;
+      --text-muted: #ABA095;
+      --accent: #D9A066;
+      --accent-soft: #332920;
+      --border: #332E29;
+    }
+
+    [data-fontsize="sm"] {
+      --scripture-size: 0.94rem;
+      --scripture-lh: 1.75;
+    }
+    [data-fontsize="md"] {
+      --scripture-size: 1.05rem;
+      --scripture-lh: 1.85;
+    }
+    [data-fontsize="lg"] {
+      --scripture-size: 1.18rem;
+      --scripture-lh: 1.95;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .serif-text {
+      font-family: "Georgia", "Batang", "AppleMyungjo", "Noto Serif KR", serif;
+    }
+
+    .card-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .subtle-surface {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .accent-btn {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+    [data-theme="dark"] .accent-btn {
+      color: #141210;
+    }
+
+    .accent-pill {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .scripture-body {
+      font-size: var(--scripture-size);
+      line-height: var(--scripture-lh);
+    }
+
+    .verse-row {
+      cursor: pointer;
+      border-radius: 0.5rem;
+      transition: background-color 0.15s ease;
+    }
+    .verse-row:hover {
+      background-color: var(--bg-subtle);
+    }
+    .verse-row.highlighted {
+      background-color: var(--bg-highlight);
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .border-theme {
+      border-color: var(--border);
+    }
+
+    .tab-active {
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+      font-weight: 600;
+    }
+
+    .input-surface {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .input-surface:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 card-surface border-x-0 border-t-0 backdrop-blur-md bg-opacity-95">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg accent-btn flex items-center justify-center shrink-0">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">나의 생명의삶 QT</h1>
+            <span id="sync-badge" class="text-[10px] px-1.5 py-0.5 rounded-full subtle-surface muted-text shrink-0">내장 데이터</span>
+          </div>
+          <p class="text-[11px] muted-text truncate">개역개정 개인 묵상 · GitHub Actions 자동 동기화</p>
+        </div>
+      </div>
+
+      <!-- Font & Theme Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center rounded-lg subtle-surface p-0.5 text-xs" role="group" aria-label="글자 크기">
+          <button type="button" data-font="sm" class="font-btn px-2 py-1 rounded-md transition">작게</button>
+          <button type="button" data-font="md" class="font-btn px-2 py-1 rounded-md transition">보통</button>
+          <button type="button" data-font="lg" class="font-btn px-2 py-1 rounded-md transition">크게</button>
+        </div>
+        <button type="button" id="theme-cycle-btn" class="p-2 rounded-lg subtle-surface hover:opacity-80 transition" title="테마 변경 (종이 / 화이트 / 다크)" aria-label="테마 변경">
+          <i data-lucide="sun-moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Tabs -->
+    <nav class="max-w-3xl mx-auto px-4 flex items-center gap-6 text-sm border-t border-theme">
+      <button type="button" data-tab="today" class="nav-tab py-2.5 flex items-center gap-1.5 transition">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>오늘의 QT</span>
+      </button>
+      <button type="button" data-tab="schedule" class="nav-tab py-2.5 flex items-center gap-1.5 transition">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        <span>스케줄</span>
+      </button>
+      <button type="button" data-tab="journal" class="nav-tab py-2.5 flex items-center gap-1.5 transition">
+        <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+        <span>묵상 기록</span>
+        <span id="journal-count-badge" class="text-[11px] px-1.5 py-0.5 rounded-full accent-pill font-semibold">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- VIEW 1: TODAY'S QT -->
+    <section id="view-today" class="space-y-5">
+      <!-- Date Navigator -->
+      <div class="card-surface rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2">
+        <button type="button" id="prev-day-btn" class="px-3 py-1.5 rounded-xl subtle-surface text-xs sm:text-sm font-medium flex items-center gap-1 hover:opacity-80 transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span>이전</span>
+        </button>
+
+        <div class="text-center min-w-0">
+          <div class="flex items-center justify-center gap-2">
+            <span id="qt-date-label" class="text-sm sm:text-base font-bold">2026년 12월 10일 (목)</span>
+            <button type="button" id="jump-today-btn" class="hidden text-[11px] px-2 py-0.5 rounded-full accent-pill font-medium">오늘로</button>
+          </div>
+          <p id="qt-ref-sub" class="text-xs muted-text mt-0.5 truncate">고린도후서 10:12~18</p>
+        </div>
+
+        <button type="button" id="next-day-btn" class="px-3 py-1.5 rounded-xl subtle-surface text-xs sm:text-sm font-medium flex items-center gap-1 hover:opacity-80 transition">
+          <span>다음</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Passage Header Banner -->
+      <div class="card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full accent-pill">개역개정</span>
+            <span id="qt-category-badge" class="text-xs px-2.5 py-1 rounded-full subtle-surface muted-text">생명의삶 커리큘럼</span>
+          </div>
+          <button type="button" id="complete-toggle-btn" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-theme flex items-center gap-1.5 transition">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span id="complete-toggle-text">묵상 완료 체크</span>
+          </button>
+        </div>
+
+        <h2 id="qt-title" class="serif-text text-xl sm:text-2xl font-bold leading-snug">주님께 인정받는 참된 사역자</h2>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm muted-text">
+          <span id="qt-ref-main" class="font-semibold" style="color: var(--accent);">고린도후서 10:12~18</span>
+          <span id="qt-hymn-wrap" class="flex items-center gap-1 text-xs">
+            <i data-lucide="music" class="w-3.5 h-3.5"></i>
+            <span id="qt-hymn">찬송: 새 459 누가 주를 따라</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Scripture Card -->
+      <div class="card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="scroll-text" class="w-4 h-4" style="color: var(--accent);"></i>
+            <span>오늘의 말씀</span>
+          </h3>
+          <span id="verse-hint" class="text-[11px] muted-text">구절을 누르면 형광펜 표시</span>
+        </div>
+
+        <div id="scripture-container" class="scripture-body serif-text space-y-4"></div>
+
+        <div id="highlight-bar" class="hidden mt-4 pt-3 border-t border-theme flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="highlight-summary" class="muted-text">선택한 구절: 0개</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="copy-highlights-to-note-btn" class="px-2.5 py-1 rounded-lg accent-pill font-medium hover:opacity-85 transition">
+              핵심 말씀에 넣기
+            </button>
+            <button type="button" id="clear-highlights-btn" class="px-2.5 py-1 rounded-lg subtle-surface muted-text hover:opacity-85 transition">
+              표시 지우기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meditation Guide Card -->
+      <div class="card-surface rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4" style="color: var(--accent);"></i>
+            <span>묵상 가이드</span>
+          </h3>
+          <div class="flex items-center gap-1 rounded-lg subtle-surface p-0.5 text-xs">
+            <button type="button" data-guide-tab="study" class="guide-tab-btn px-2.5 py-1 rounded-md font-medium transition">배경·해설</button>
+            <button type="button" data-guide-tab="devotion" class="guide-tab-btn px-2.5 py-1 rounded-md font-medium transition">묵상·기도</button>
+          </div>
+        </div>
+
+        <div id="guide-content" class="space-y-4 text-sm leading-relaxed"></div>
+      </div>
+
+      <!-- Personal QT Journal Card -->
+      <div class="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="pen-line" class="w-4 h-4" style="color: var(--accent);"></i>
+            <span>나의 묵상 노트</span>
+          </h3>
+          <span id="note-status-text" class="text-xs muted-text">작성 전</span>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div>
+            <label for="input-key-verse" class="block text-xs font-semibold muted-text mb-1">내게 주신 말씀 (핵심 구절)</label>
+            <input id="input-key-verse" type="text" placeholder="예: 18절 - 오직 주께서 칭찬하시는 자니라" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-surface" />
+          </div>
+
+          <div>
+            <label for="input-reflection" class="block text-xs font-semibold muted-text mb-1">묵상 & 깨달음</label>
+            <textarea id="input-reflection" rows="4" placeholder="오늘 본문을 통해 하나님은 어떤 분으로 다가오셨나요? 내 마음에 남는 생각을 자유롭게 적어 보세요." class="w-full rounded-xl px-3.5 py-2.5 text-sm input-surface resize-y"></textarea>
+          </div>
+
+          <div>
+            <label for="input-application" class="block text-xs font-semibold muted-text mb-1">오늘의 적용 (구체적 실천 1가지)</label>
+            <input id="input-application" type="text" placeholder="예: 남과 비교하는 마음을 내려놓고 내게 맡겨진 일 묵묵히 해내기" class="w-full rounded-xl px-3.5 py-2.5 text-sm input-surface" />
+          </div>
+
+          <div>
+            <label for="input-prayer" class="block text-xs font-semibold muted-text mb-1">나의 짧은 기도</label>
+            <textarea id="input-prayer" rows="2" placeholder="오늘 말씀을 붙들고 드리는 기도를 적어 보세요." class="w-full rounded-xl px-3.5 py-2.5 text-sm input-surface resize-y"></textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" id="copy-qt-btn" class="px-3.5 py-2 rounded-xl subtle-surface text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:opacity-85 transition">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>묵상 텍스트 복사</span>
+          </button>
+
+          <button type="button" id="save-note-btn" class="px-5 py-2 rounded-xl accent-btn text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:opacity-90 transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>묵상 저장하기</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SCHEDULE -->
+    <section id="view-schedule" class="hidden space-y-5">
+      <div class="card-surface rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold">생명의삶 본문 커리큘럼</h2>
+            <p class="text-xs muted-text mt-0.5">날짜를 누르면 해당 날짜의 큐티 화면으로 바로 이동합니다.</p>
+          </div>
+          <button type="button" id="open-import-schedule-btn" class="px-3 py-1.5 rounded-xl accent-pill text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>스케줄 JSON 가져오기</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button type="button" data-month="2026-12" class="month-pill px-3.5 py-2 rounded-xl font-semibold transition">2026년 12월 (31일)</button>
+          <button type="button" data-month="2027-01" class="month-pill px-3.5 py-2 rounded-xl font-semibold transition">2027년 1월 (31일)</button>
+          <button type="button" data-month="2027-annual" class="month-pill px-3.5 py-2 rounded-xl font-semibold transition">2027년 연간 계획표</button>
+        </div>
+
+        <div id="schedule-container" class="pt-1"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: JOURNAL ARCHIVE & BACKUP -->
+    <section id="view-journal" class="hidden space-y-5">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="card-surface rounded-2xl p-4 text-center">
+          <p class="text-[11px] muted-text">완료한 큐티</p>
+          <p id="stat-completed" class="text-xl sm:text-2xl font-bold mt-1" style="color: var(--accent);">0</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4 text-center">
+          <p class="text-[11px] muted-text">작성한 노트</p>
+          <p id="stat-notes" class="text-xl sm:text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4 text-center">
+          <p class="text-[11px] muted-text">형광펜 구절</p>
+          <p id="stat-highlights" class="text-xl sm:text-2xl font-bold mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <i data-lucide="search" class="w-4 h-4 muted-text absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="journal-search-input" type="text" placeholder="본문, 묵상 내용, 적용 키워드 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm input-surface" />
+          </div>
+          <button type="button" id="export-backup-btn" class="px-3.5 py-2 rounded-xl subtle-surface text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>백업 내보내기</span>
+          </button>
+          <button type="button" id="import-backup-btn" class="px-3.5 py-2 rounded-xl subtle-surface text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
+            <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+            <span>백업 복원</span>
+          </button>
+          <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <div id="journal-list-container" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Import Schedule JSON -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="card-surface rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">월간/연간 스케줄 JSON 가져오기</h3>
+        <button type="button" id="close-import-modal-btn" class="p-1.5 rounded-lg subtle-surface" aria-label="닫기">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs muted-text leading-relaxed">
+        날짜별 성경 구절 범위(및 선택적으로 본문 텍스트)를 JSON 형식으로 붙여넣어 앱에 추가할 수 있습니다.
+      </p>
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-semibold">JSON 데이터 입력</span>
+        <button type="button" id="fill-sample-json-btn" class="underline" style="color: var(--accent);">예시 형식 채우기</button>
+      </div>
+      <textarea id="schedule-json-input" rows="7" placeholder='{"2027-02-01": {"ref": "누가복음 9:1~9", "title": "제자들을 보내시는 예수님"}}' class="w-full rounded-xl p-3 text-xs font-mono input-surface"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancel-import-btn" class="px-4 py-2 rounded-xl subtle-surface text-xs font-medium">취소</button>
+        <button type="button" id="confirm-import-btn" class="px-4 py-2 rounded-xl accent-btn text-xs font-semibold">적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Journal Confirmation -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="card-surface rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold">묵상 기록 삭제</h3>
+      <p id="delete-modal-desc" class="text-sm muted-text">선택한 날짜의 묵상 기록을 삭제할까요?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancel-delete-btn" class="px-4 py-2 rounded-xl subtle-surface text-xs font-medium">취소</button>
+        <button type="button" id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-medium accent-btn transition">
+    저장되었습니다.
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "my_livinglife_qt_v1";
+
+      function getTodayKstString() {
+        const now = new Date();
+        const kstMs = now.getTime() + 9 * 60 * 60 * 1000;
+        const kst = new Date(kstMs);
+        const y = kst.getUTCFullYear();
+        const m = String(kst.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(kst.getUTCDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      const TODAY_ANCHOR = getTodayKstString();
+
+      const DEC_2026_SCHEDULE = {
+        "2026-12-01": { ref: "고린도후서 6:1~13" },
+        "2026-12-02": { ref: "고린도후서 6:14~7:1" },
+        "2026-12-03": { ref: "고린도후서 7:2~16" },
+        "2026-12-04": { ref: "고린도후서 8:1~8" },
+        "2026-12-05": { ref: "고린도후서 8:9~15" },
+        "2026-12-06": { ref: "고린도후서 8:16~24" },
+        "2026-12-07": { ref: "고린도후서 9:1~7", title: "준비된 헌금, 기쁨의 헌신" },
+        "2026-12-08": { ref: "고린도후서 9:8~15", title: "넘치는 은혜는 넉넉한 나눔으로 흘러갑니다" },
+        "2026-12-09": { ref: "고린도후서 10:1~11", title: "주님의 능력으로 성도를 세우는 사역자", hymn: "새 548 날 구속하신" },
+        "2026-12-10": { ref: "고린도후서 10:12~18", title: "주님께 인정받는 참된 사역자", hymn: "새 459 누가 주를 따라" },
+        "2026-12-11": { ref: "고린도후서 11:1~10" },
+        "2026-12-12": { ref: "고린도후서 11:11~21" },
+        "2026-12-13": { ref: "고린도후서 11:22~33" },
+        "2026-12-14": { ref: "고린도후서 12:1~10" },
+        "2026-12-15": { ref: "고린도후서 12:11~21" },
+        "2026-12-16": { ref: "고린도후서 13:1~13" },
+        "2026-12-17": { ref: "미가 1:1~7" },
+        "2026-12-18": { ref: "미가 1:8~16" },
+        "2026-12-19": { ref: "미가 2:1~13" },
+        "2026-12-20": { ref: "미가 3:1~12" },
+        "2026-12-21": { ref: "미가 4:1~5" },
+        "2026-12-22": { ref: "미가 4:6~5:1" },
+        "2026-12-23": { ref: "이사야 11:1~9", tag: "성탄절 QT" },
+        "2026-12-24": { ref: "요한일서 4:9~15", tag: "성탄절 QT" },
+        "2026-12-25": { ref: "요한복음 1:9~18", tag: "성탄절 QT" },
+        "2026-12-26": { ref: "미가 5:2~15" },
+        "2026-12-27": { ref: "미가 6:1~8" },
+        "2026-12-28": { ref: "미가 6:9~16" },
+        "2026-12-29": { ref: "미가 7:1~6" },
+        "2026-12-30": { ref: "미가 7:7~13" },
+        "2026-12-31": { ref: "미가 7:14~20" }
+      };
+
+      const JAN_2027_SCHEDULE = {
+        "2027-01-01": { ref: "누가복음 1:1~7" },
+        "2027-01-02": { ref: "누가복음 1:8~25" },
+        "2027-01-03": { ref: "누가복음 1:26~38" },
+        "2027-01-04": { ref: "누가복음 1:39~56" },
+        "2027-01-05": { ref: "누가복음 1:57~66" },
+        "2027-01-06": { ref: "누가복음 1:67~80" },
+        "2027-01-07": { ref: "누가복음 2:1~7" },
+        "2027-01-08": { ref: "누가복음 2:8~20" },
+        "2027-01-09": { ref: "누가복음 2:21~40" },
+        "2027-01-10": { ref: "누가복음 2:41~52" },
+        "2027-01-11": { ref: "누가복음 3:1~6" },
+        "2027-01-12": { ref: "누가복음 3:7~20" },
+        "2027-01-13": { ref: "누가복음 3:21~38" },
+        "2027-01-14": { ref: "누가복음 4:1~15" },
+        "2027-01-15": { ref: "누가복음 4:16~30" },
+        "2027-01-16": { ref: "누가복음 4:31~44" },
+        "2027-01-17": { ref: "누가복음 5:1~11" },
+        "2027-01-18": { ref: "누가복음 5:12~26" },
+        "2027-01-19": { ref: "누가복음 5:27~39" },
+        "2027-01-20": { ref: "누가복음 6:1~11" },
+        "2027-01-21": { ref: "누가복음 6:12~26" },
+        "2027-01-22": { ref: "누가복음 6:27~38" },
+        "2027-01-23": { ref: "누가복음 6:39~49" },
+        "2027-01-24": { ref: "누가복음 7:1~10" },
+        "2027-01-25": { ref: "누가복음 7:11~17" },
+        "2027-01-26": { ref: "누가복음 7:18~35" },
+        "2027-01-27": { ref: "누가복음 7:36~50" },
+        "2027-01-28": { ref: "누가복음 8:1~18" },
+        "2027-01-29": { ref: "누가복음 8:19~25" },
+        "2027-01-30": { ref: "누가복음 8:26~39" },
+        "2027-01-31": { ref: "누가복음 8:40~56" }
+      };
+
+      const ANNUAL_2027 = [
+        { month: "1월", books: "누가복음 1~8장", note: "일별 스케줄 탑재됨", key: "2027-01" },
+        { month: "2월", books: "누가복음 9~16장" },
+        { month: "3월", books: "누가복음 17~24장", note: "고난 주간·부활절 QT 포함" },
+        { month: "4월", books: "레위기 1~15장" },
+        { month: "5월", books: "에베소서, 디도서, 레위기 16~20장" },
+        { month: "6월", books: "레위기 21~27장, 빌립보서" },
+        { month: "7월", books: "히브리서" },
+        { month: "8월", books: "이사야 1~18장" },
+        { month: "9월", books: "골로새서, 이사야 19~30장" },
+        { month: "10월", books: "이사야 31~39장, 시편 120~128편, 역대하 1~5장" },
+        { month: "11월", books: "역대하 6~22장" },
+        { month: "12월", books: "역대하 23~36장, 성탄절 QT" }
+      ];
+
+      // Built-in fallback rich content (2026-12-09 & 2026-12-10)
+      let syncedData = {
+        "2026-12-09": {
+          ref: "고린도후서 10:1~11",
+          title: "주님의 능력으로 성도를 세우는 사역자",
+          hymn: "새 548 날 구속하신",
+          pericopes: [
+            {
+              heading: "육신이 아닌 하나님의 능력으로 (10:1~6)",
+              verses: [
+                { num: 1, text: "너희를 대면하면 유순하고 떠나 있으면 너희에 대하여 담대한 나 바울은 이제 그리스도의 온유와 관용으로 친히 너희를 권하고" },
+                { num: 2, text: "또한 우리를 육신에 따라 행하는 자로 여기는 자들에 대하여 내가 담대히 대하는 것 같이 너희와 함께 있을 때에 나로 하여금 이 담대한 태도로 대하지 않게 하기를 구하노라" },
+                { num: 3, text: "우리가 육신으로 행하나 육신에 따라 싸우지 아니하노니" },
+                { num: 4, text: "우리의 싸우는 무기는 육신에 속한 것이 아니요 오직 어떤 견고한 진도 무너뜨리는 하나님의 능력이라 모든 이론을 무너뜨리며" },
+                { num: 5, text: "하나님 아는 것을 대적하여 높아진 것을 다 무너뜨리고 모든 생각을 사로잡아 그리스도에게 복종하게 하니" },
+                { num: 6, text: "너희의 복종이 온전하게 될 때에 모든 복종하지 않는 것을 벌하려고 준비하는 중에 있노라" }
+              ]
+            },
+            {
+              heading: "성도를 세우는 영적 권위 (10:7~11)",
+              verses: [
+                { num: 7, text: "너희는 외모만 보는도다 만일 사람이 자기가 그리스도에게 속한 줄을 믿을진대 자기가 그리스도에게 속한 것 같이 우리도 그러한 줄을 자기 속으로 다시 생각할 것이라" },
+                { num: 8, text: "주께서 주신 권세는 너희를 무너뜨리려고 하신 것이 아니요 세우려고 하신 것이니 내가 이에 대하여 지나치게 자랑하여도 부끄럽지 아니하리라" },
+                { num: 9, text: "이는 내가 편지들로 너희를 놀라게 하려는 것 같이 생각하지 않게 함이라" },
+                { num: 10, text: "그들의 말이 그의 편지들은 무게가 있고 힘이 있으나 그가 몸으로 대할 때는 약하고 그 말도 시원하지 않다 하니" },
+                { num: 11, text: "이런 사람은 우리가 떠나 있을 때에 편지들로 말하는 것과 함께 있을 때에 행하는 일이 같은 것임을 알지라" }
+              ]
+            }
+          ],
+          guide: {
+            background: "고린도후서 1~9장에서는 고린도 교회와의 화해와 연보 권면을 다루었다면, 10장부터는 바울의 사도권을 부정하는 거짓 사도들을 향한 변론이 시작됩니다.",
+            terms: [
+              { term: "육신에 따라 싸우지 아니하노니 (3절)", desc: "인간적인 혈기, 말재주, 외적 스펙이나 권모술수로 다투지 않는다는 뜻입니다." },
+              { term: "견고한 진 / 모든 이론 (4절)", desc: "복음에 저항하는 완고한 마음과 하나님의 진리를 대적하는 세속적 논리를 가리킵니다." }
+            ],
+            crossRefs: [
+              { ref: "에베소서 6:12", text: "우리의 씨름은 혈과 육을 상대하는 것이 아니요..." },
+              { ref: "고린도후서 13:10", text: "주께서 너희를 넘어뜨리려 하지 않고 세우려 하여 내게 주신 그 권한을 따라..." }
+            ],
+            meditation: "우리 싸움의 무기는 육신에 속한 것이 아니라, 높아진 생각들을 무너뜨리고 그리스도께 복종하게 하는 하나님의 능력입니다.",
+            questions: [
+              "요즘 내가 의지하고 있는 '세상의 무기'는 무엇인가요?",
+              "내게 주어진 영향력을 사람을 세우는 데 쓰려면 오늘 어떤 태도를 선택해야 할까요?"
+            ],
+            prayer: "하나님, 갈등 앞에서 육신의 방식으로 반응하지 않도록 다스려 주소서. 아멘."
+          }
+        },
+        "2026-12-10": {
+          ref: "고린도후서 10:12~18",
+          title: "주님께 인정받는 참된 사역자",
+          hymn: "새 459 누가 주를 따라",
+          pericopes: [
+            {
+              heading: "하나님이 정하신 분량 안에서 (10:12~16)",
+              verses: [
+                { num: 12, text: "우리는 자기를 칭찬하는 어떤 자와 더불어 감히 짝하며 비교할 수 없노라 그러나 그들이 자기로써 자기를 헤아리고 자기로써 자기를 비교하니 지혜가 없도다" },
+                { num: 13, text: "그러나 우리는 분수 이상의 자랑을 하지 않고 오직 하나님이 우리에게 나누어 주신 그 범위의 한계를 따라 하노니 곧 너희에게까지 이른 것이라" },
+                { num: 14, text: "우리가 너희에게 미치지 못할 자로서 스스로 지나쳐 나아간 것이 아니요 그리스도의 복음으로 너희에게까지 이른 것이라" },
+                { num: 15, text: "우리는 남의 수고를 가지고 분수 이상의 자랑을 하는 것이 아니라 오직 너희 믿음이 자랄수록 우리의 규범을 따라 너희 가운데서 더욱 풍성하여지기를 바라노라" },
+                { num: 16, text: "이는 남의 규범으로 이루어 놓은 것으로 자랑하지 아니하고 너희 지역을 넘어 복음을 전하려 함이라" }
+              ]
+            },
+            {
+              heading: "주님이 칭찬하시는 사람 (10:17~18)",
+              verses: [
+                { num: 17, text: "자랑하는 자는 주 안에서 자랑할지니라" },
+                { num: 18, text: "옳다 인정함을 받는 자는 자기를 칭찬하는 자가 아니요 오직 주께서 칭찬하시는 자니라" }
+              ]
+            }
+          ],
+          guide: {
+            background: "어제 본문(10:1~11)에 이어 오늘 본문은 '비교와 자랑의 기준'을 다룹니다. 당시 고린도에 들어온 거짓 사도들은 자기들끼리의 기준(웅변술, 추천서, 외모 등)으로 서로를 칭찬하고 바울을 깎아내렸습니다. 바울은 하나님께서 각자에게 맡겨 주신 고유한 범위('규범')를 따라 행할 뿐이며, 최종 평가자는 주님이심을 선포합니다.",
+            terms: [
+              { term: "자기로써 자기를 헤아리고 (12절)", desc: "자기들이 만들어 낸 편협한 기준 안에 갇혀 스스로를 우월하다고 착각하는 태도를 꼬집는 표현입니다." },
+              { term: "범위의 한계 / 규범 (13, 15, 16절)", desc: "헬라어 '메트론(분량)'과 '카논(기준·영역)'이 쓰였습니다. 하나님이 각 사람에게 고유하게 맡기신 사명과 역할의 경계를 뜻합니다." },
+              { term: "옳다 인정함을 받는 자 (18절)", desc: "원어 '도키모스'는 시험과 검증을 통과해 '합격 판정을 받은, 진품으로 인정된'이라는 뜻입니다." }
+            ],
+            crossRefs: [
+              { ref: "예레미야 9:23~24", text: "자랑하는 자는 이것으로 자랑할지니 곧 명철하여 나를 아는 것과..." },
+              { ref: "고린도전서 4:3~4", text: "...다만 나를 심판하실 이는 주시니라" }
+            ],
+            meditation: "살다 보면 나도 모르게 주변 사람들의 시선과 성취를 기준 삼아 내 위치를 가늠하곤 합니다. 하지만 바울은 자기들끼리 기준을 정해 비교하는 것을 '지혜가 없다'고 말하며, 하나님이 각자에게 나누어 주신 분량과 영역을 바라보라고 권면합니다. 오늘 하루도 세상의 평가표가 아니라 주님의 칭찬을 유일한 기준으로 삼고 담담히 걸어가기를 소망합니다.",
+            questions: [
+              "요즘 내가 남과 나를 비교하며 괜히 위축되거나, 반대로 나를 증명하려고 애쓰고 있는 영역은 어디인가요?",
+              "사람들의 인정이나 칭찬이 전혀 따라오지 않더라도, 하나님이 내게 맡기신 분량 안에서 오늘 묵묵히 감당해야 할 일은 무엇인가요?"
+            ],
+            prayer: "하나님, 제가 남과 비교하며 흔들리거나 사람의 인정에 마음이 묶이지 않기를 원합니다. 하나님이 맡겨 주신 분량이 제게 가장 알맞음을 고백하며, 저를 두신 이 자리에서 충성하게 하소서. 오직 주님께 인정받는 사람이 되게 하소서. 예수님의 이름으로 기도합니다. 아멘."
+          }
+        }
+      };
+
+      const BASE_SCHEDULE = Object.assign({}, DEC_2026_SCHEDULE, JAN_2027_SCHEDULE);
+
+      let state = {
+        currentDate: TODAY_ANCHOR,
+        activeTab: "today",
+        guideTab: "study",
+        scheduleMonth: "2026-12",
+        theme: "warm",
+        fontSize: "md",
+        customSchedules: {},
+        journals: {},
+        pendingDeleteDate: null,
+        searchQuery: ""
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed.theme) state.theme = parsed.theme;
+          if (parsed.fontSize) state.fontSize = parsed.fontSize;
+          if (parsed.customSchedules && typeof parsed.customSchedules === "object") {
+            state.customSchedules = parsed.customSchedules;
+          }
+          if (parsed.journals && typeof parsed.journals === "object") {
+            state.journals = parsed.journals;
+          }
+        } catch (e) {}
+      }
+
+      function persistState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.theme,
+            fontSize: state.fontSize,
+            customSchedules: state.customSchedules,
+            journals: state.journals
+          }));
+        } catch (e) {}
+      }
+
+      async function loadSyncedJson() {
+        try {
+          const res = await fetch("./data/qt_data.json", { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            syncedData = Object.assign({}, syncedData, data);
+            const badge = document.getElementById("sync-badge");
+            if (badge) {
+              badge.textContent = "자동 동기화됨";
+              badge.className = "text-[10px] px-1.5 py-0.5 rounded-full accent-pill font-semibold shrink-0";
+            }
+            renderAll();
+          }
+        } catch (e) {
+          // Preview or local file mode: keep built-in fallback data
+        }
+      }
+
+      const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+
+      function formatDateKorean(dateStr) {
+        const parts = dateStr.split("-").map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const day = DAY_NAMES[d.getDay()];
+        return `${parts[0]}년 ${parts[1]}월 ${parts[2]}일 (${day})`;
+      }
+
+      function shiftDate(dateStr, deltaDays) {
+        const parts = dateStr.split("-").map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function getScheduleEntry(dateStr) {
+        const custom = state.customSchedules[dateStr];
+        const synced = syncedData[dateStr];
+        const base = BASE_SCHEDULE[dateStr];
+        return Object.assign({}, base || {}, synced || {}, custom || {});
+      }
+
+      function hasAnyScheduleEntry(dateStr) {
+        return Boolean(state.customSchedules[dateStr] || syncedData[dateStr] || BASE_SCHEDULE[dateStr]);
+      }
+
+      function getJournal(dateStr) {
+        return state.journals[dateStr] || {
+          keyVerse: "",
+          reflection: "",
+          application: "",
+          prayer: "",
+          completed: false,
+          highlights: [],
+          updatedAt: null
+        };
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.classList.add("hidden");
+        }, 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast("클립보드에 복사되었습니다."),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("클립보드에 복사되었습니다.");
+        } catch (e) {
+          showToast("복사에 실패했습니다.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function applyAppearance() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        document.documentElement.setAttribute("data-fontsize", state.fontSize);
+        document.querySelectorAll(".font-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-font") === state.fontSize;
+          if (active) {
+            btn.classList.add("accent-btn", "font-semibold");
+          } else {
+            btn.classList.remove("accent-btn", "font-semibold");
+          }
+        });
+      }
+
+      function renderTabs() {
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          const tab = btn.getAttribute("data-tab");
+          if (tab === state.activeTab) {
+            btn.classList.add("tab-active");
+          } else {
+            btn.classList.remove("tab-active");
+          }
+        });
+
+        document.getElementById("view-today").classList.toggle("hidden", state.activeTab !== "today");
+        document.getElementById("view-schedule").classList.toggle("hidden", state.activeTab !== "schedule");
+        document.getElementById("view-journal").classList.toggle("hidden", state.activeTab !== "journal");
+
+        const savedCount = Object.values(state.journals).filter(
+          (j) => j.completed || j.reflection || j.keyVerse || j.application || j.prayer
+        ).length;
+        document.getElementById("journal-count-badge").textContent = String(savedCount);
+      }
+
+      function renderTodayView() {
+        const dateStr = state.currentDate;
+        const exists = hasAnyScheduleEntry(dateStr);
+        const entry = exists ? getScheduleEntry(dateStr) : null;
+        const rich = syncedData[dateStr] || null;
+        const journal = getJournal(dateStr);
+
+        document.getElementById("qt-date-label").textContent = formatDateKorean(dateStr);
+        document.getElementById("jump-today-btn").classList.toggle("hidden", dateStr === TODAY_ANCHOR);
+
+        const refText = entry && entry.ref ? entry.ref : "등록된 본문 없음";
+        document.getElementById("qt-ref-sub").textContent = refText;
+        document.getElementById("qt-ref-main").textContent = refText;
+        document.getElementById("qt-title").textContent =
+          (entry && entry.title) ? entry.title : (entry && entry.ref ? `${entry.ref} 말씀 묵상` : "본문 스케줄을 추가해 주세요");
+
+        const catBadge = document.getElementById("qt-category-badge");
+        catBadge.textContent = (entry && entry.tag) ? entry.tag : "생명의삶 커리큘럼";
+
+        const hymnWrap = document.getElementById("qt-hymn-wrap");
+        if (entry && entry.hymn) {
+          hymnWrap.classList.remove("hidden");
+          document.getElementById("qt-hymn").textContent = `찬송: ${entry.hymn}`;
+        } else {
+          hymnWrap.classList.add("hidden");
+        }
+
+        const compBtn = document.getElementById("complete-toggle-btn");
+        const compText = document.getElementById("complete-toggle-text");
+        if (journal.completed) {
+          compBtn.classList.add("accent-btn");
+          compBtn.classList.remove("border-theme");
+          compText.textContent = "묵상 완료됨";
+        } else {
+          compBtn.classList.remove("accent-btn");
+          compBtn.classList.add("border-theme");
+          compText.textContent = "묵상 완료 체크";
+        }
+
+        const scEl = document.getElementById("scripture-container");
+        const hlBar = document.getElementById("highlight-bar");
+        const verseHint = document.getElementById("verse-hint");
+
+        if (rich && rich.pericopes && rich.pericopes.length > 0) {
+          verseHint.classList.remove("hidden");
+          let html = "";
+          rich.pericopes.forEach((p) => {
+            html += `<div class="space-y-2">`;
+            html += `<p class="text-xs font-sans font-bold tracking-wide uppercase" style="color: var(--accent);">${escapeHtml(p.heading)}</p>`;
+            p.verses.forEach((v) => {
+              const isHl = journal.highlights && journal.highlights.includes(v.num);
+              html += `
+                <div class="verse-row px-2.5 py-1.5 flex items-start gap-2.5 ${isHl ? "highlighted" : ""}" data-verse-num="${v.num}">
+                  <span class="text-xs font-sans font-bold mt-1.5 w-5 shrink-0 text-right" style="color: var(--accent);">${v.num}</span>
+                  <span class="flex-1">${escapeHtml(v.text)}</span>
+                </div>
+              `;
+            });
+            html += `</div>`;
+          });
+          scEl.innerHTML = html;
+          updateHighlightBar(journal);
+        } else if (entry && entry.customText) {
+          verseHint.classList.add("hidden");
+          hlBar.classList.add("hidden");
+          scEl.innerHTML = `
+            <div class="whitespace-pre-line leading-relaxed">${escapeHtml(entry.customText)}</div>
+            <div class="pt-3 border-t border-theme flex justify-end">
+              <button type="button" id="edit-custom-text-btn" class="text-xs font-sans underline muted-text">본문 수정하기</button>
+            </div>
+          `;
+        } else {
+          verseHint.classList.add("hidden");
+          hlBar.classList.add("hidden");
+          scEl.innerHTML = `
+            <div class="font-sans rounded-xl subtle-surface p-4 space-y-3 text-sm">
+              <p class="leading-relaxed">
+                <strong>${escapeHtml(refText)}</strong> — GitHub Actions 자동 동기화가 실행되면 해당 날짜의 개역개정 본문과 묵상 가이드가 자동으로 채워집니다.
+                지금 바로 보시려면 아래에서 직접 붙여넣어 저장할 수도 있습니다.
+              </p>
+              <div class="flex flex-wrap items-center gap-2">
+                <a href="https://www.duranno.com/qt/view/bible.asp" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg accent-pill text-xs font-semibold inline-flex items-center gap-1">
+                  <span>생명의삶 웹페이지 열기</span>
+                </a>
+                <button type="button" id="toggle-paste-box-btn" class="px-3 py-1.5 rounded-lg accent-btn text-xs font-semibold">
+                  개역개정 본문 직접 붙여넣기
+                </button>
+              </div>
+              <div id="custom-paste-box" class="hidden space-y-2 pt-2">
+                <textarea id="custom-scripture-input" rows="5" placeholder="이 날짜의 성경 본문을 붙여넣어 주세요..." class="w-full rounded-xl p-3 text-xs input-surface"></textarea>
+                <div class="flex justify-end">
+                  <button type="button" id="save-custom-scripture-btn" class="px-3.5 py-1.5 rounded-lg accent-btn text-xs font-semibold">본문 저장</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        renderGuideContent(rich, entry);
+
+        document.getElementById("input-key-verse").value = journal.keyVerse || "";
+        document.getElementById("input-reflection").value = journal.reflection || "";
+        document.getElementById("input-application").value = journal.application || "";
+        document.getElementById("input-prayer").value = journal.prayer || "";
+        document.getElementById("note-status-text").textContent = journal.updatedAt
+          ? `마지막 저장: ${journal.updatedAt}`
+          : "작성 전";
+      }
+
+      function updateHighlightBar(journal) {
+        const hlBar = document.getElementById("highlight-bar");
+        const count = journal.highlights ? journal.highlights.length : 0;
+        if (count > 0) {
+          hlBar.classList.remove("hidden");
+          const sorted = [...journal.highlights].sort((a, b) => a - b);
+          document.getElementById("highlight-summary").textContent = `형광펜 표시: ${sorted.map((n) => n + "절").join(", ")}`;
+        } else {
+          hlBar.classList.add("hidden");
+        }
+      }
+
+      function renderGuideContent(rich, entry) {
+        document.querySelectorAll(".guide-tab-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-guide-tab") === state.guideTab;
+          if (active) {
+            btn.classList.add("accent-btn");
+          } else {
+            btn.classList.remove("accent-btn");
+          }
+        });
+
+        const container = document.getElementById("guide-content");
+        if (rich && rich.guide) {
+          const g = rich.guide;
+          if (state.guideTab === "study") {
+            let termsHtml = (g.terms || []).map((t) => `
+              <li class="subtle-surface rounded-xl p-3">
+                <p class="font-semibold text-xs mb-1" style="color: var(--accent);">${escapeHtml(t.term)}</p>
+                <p class="text-xs sm:text-sm leading-relaxed">${escapeHtml(t.desc)}</p>
+              </li>
+            `).join("");
+
+            let refsHtml = (g.crossRefs || []).map((r) => `
+              <div class="border-l-2 pl-3 py-0.5" style="border-color: var(--accent);">
+                <p class="text-xs font-bold" style="color: var(--accent);">${escapeHtml(r.ref)}</p>
+                <p class="text-xs sm:text-sm muted-text mt-0.5">${escapeHtml(r.text)}</p>
+              </div>
+            `).join("");
+
+            container.innerHTML = `
+              <div class="space-y-1.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider muted-text">본문 배경 및 문맥</h4>
+                <p class="leading-relaxed">${escapeHtml(g.background)}</p>
+              </div>
+              ${termsHtml ? `<div class="space-y-2"><h4 class="text-xs font-bold uppercase tracking-wider muted-text">핵심 어구 해설</h4><ul class="space-y-2">${termsHtml}</ul></div>` : ""}
+              ${refsHtml ? `<div class="space-y-2"><h4 class="text-xs font-bold uppercase tracking-wider muted-text">함께 보면 좋은 성구</h4><div class="space-y-2">${refsHtml}</div></div>` : ""}
+            `;
+          } else {
+            let qHtml = (g.questions || []).map((q, idx) => `
+              <li class="flex items-start gap-2.5 subtle-surface rounded-xl p-3">
+                <span class="w-5 h-5 rounded-full accent-pill text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <span class="text-xs sm:text-sm leading-relaxed">${escapeHtml(q)}</span>
+              </li>
+            `).join("");
+
+            container.innerHTML = `
+              <div class="space-y-1.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider muted-text">오늘의 묵상</h4>
+                <p class="leading-relaxed">${escapeHtml(g.meditation)}</p>
+              </div>
+              ${qHtml ? `<div class="space-y-2"><h4 class="text-xs font-bold uppercase tracking-wider muted-text">적용 질문</h4><ol class="space-y-2">${qHtml}</ol></div>` : ""}
+              <div class="subtle-surface rounded-xl p-4 space-y-1.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">마무리 기도</h4>
+                <p class="serif-text text-sm leading-relaxed">${escapeHtml(g.prayer)}</p>
+              </div>
+            `;
+          }
+        } else {
+          const refLabel = entry && entry.ref ? entry.ref : "오늘 본문";
+          if (state.guideTab === "study") {
+            container.innerHTML = `
+              <div class="subtle-surface rounded-xl p-4 space-y-2 text-xs sm:text-sm">
+                <p class="font-semibold" style="color: var(--accent);">${escapeHtml(refLabel)} — 스스로 살펴보는 관찰·해석 가이드</p>
+                <ul class="list-disc pl-5 space-y-1.5 muted-text">
+                  <li><strong>문맥 확인</strong>: 앞뒤 장과 연결해 볼 때 이 본문이 어떤 상황에서 주어졌나요?</li>
+                  <li><strong>반복 어구</strong>: 본문에서 반복되거나 대조되는 핵심 단어에 밑줄을 그어 보세요.</li>
+                  <li><strong>하나님의 성품</strong>: 이 본문이 드러내는 하나님(예수님)의 마음이나 약속은 무엇인가요?</li>
+                </ul>
+              </div>
+            `;
+          } else {
+            container.innerHTML = `
+              <div class="subtle-surface rounded-xl p-4 space-y-2 text-xs sm:text-sm">
+                <p class="font-semibold" style="color: var(--accent);">${escapeHtml(refLabel)} — 묵상과 적용 질문</p>
+                <ol class="list-decimal pl-5 space-y-1.5 muted-text">
+                  <li>오늘 본문에서 가장 마음에 머무는 한 구절은 무엇이며, 왜 그 말씀이 다가왔나요?</li>
+                  <li>오늘 하루 나의 말과 태도, 관계 속에서 구체적으로 순종할 한 가지는 무엇인가요?</li>
+                </ol>
+              </div>
+            `;
+          }
+        }
+      }
+
+      function renderScheduleView() {
+        document.querySelectorAll(".month-pill").forEach((btn) => {
+          const active = btn.getAttribute("data-month") === state.scheduleMonth;
+          if (active) {
+            btn.classList.add("accent-btn");
+            btn.classList.remove("subtle-surface");
+          } else {
+            btn.classList.remove("accent-btn");
+            btn.classList.add("subtle-surface");
+          }
+        });
+
+        const container = document.getElementById("schedule-container");
+
+        if (state.scheduleMonth === "2027-annual") {
+          let html = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">`;
+          ANNUAL_2027.forEach((item) => {
+            html += `
+              <div class="subtle-surface rounded-xl p-3.5 flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md accent-pill">${escapeHtml(item.month)}</span>
+                  <p class="text-sm font-semibold mt-2">${escapeHtml(item.books)}</p>
+                  ${item.note ? `<p class="text-xs muted-text mt-1">${escapeHtml(item.note)}</p>` : ""}
+                </div>
+                ${item.key ? `<button type="button" data-open-month="${item.key}" class="text-xs font-semibold underline shrink-0" style="color: var(--accent);">일별 보기</button>` : ""}
+              </div>
+            `;
+          });
+          html += `</div>`;
+          container.innerHTML = html;
+          return;
+        }
+
+        const prefix = state.scheduleMonth;
+        const merged = Object.assign({}, BASE_SCHEDULE, syncedData, state.customSchedules);
+        const dates = Object.keys(merged).filter((d) => d.startsWith(prefix)).sort();
+
+        let html = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">`;
+        dates.forEach((dateStr) => {
+          const item = merged[dateStr];
+          const j = state.journals[dateStr];
+          const isCompleted = j && j.completed;
+          const hasNote = j && (j.reflection || j.keyVerse || j.application || j.prayer);
+          const isToday = dateStr === TODAY_ANCHOR;
+          const isSelected = dateStr === state.currentDate;
+          const dayNum = Number(dateStr.split("-")[2]);
+
+          html += `
+            <button type="button" data-select-date="${dateStr}" class="text-left rounded-xl p-3 border transition flex items-center justify-between gap-2 ${isSelected ? "accent-pill border-transparent" : "subtle-surface hover:opacity-85"}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold">${dayNum}일</span>
+                  ${isToday ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full accent-btn font-semibold">오늘</span>` : ""}
+                  ${item.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${escapeHtml(item.tag)}</span>` : ""}
+                </div>
+                <p class="text-sm font-semibold truncate mt-0.5">${escapeHtml(item.ref)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${hasNote ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md card-surface muted-text">노트</span>` : ""}
+                ${isCompleted ? `<span class="w-5 h-5 rounded-full accent-btn flex items-center justify-center text-[10px] font-bold">✓</span>` : ""}
+              </div>
+            </button>
+          `;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+      }
+
+      function renderJournalView() {
+        const entries = Object.entries(state.journals)
+          .filter(([, j]) => j.completed || j.reflection || j.keyVerse || j.application || j.prayer || (j.highlights && j.highlights.length > 0))
+          .sort((a, b) => b[0].localeCompare(a[0]));
+
+        const completedCount = entries.filter(([, j]) => j.completed).length;
+        const noteCount = entries.filter(([, j]) => j.reflection || j.keyVerse || j.application || j.prayer).length;
+        const hlCount = entries.reduce((acc, [, j]) => acc + (j.highlights ? j.highlights.length : 0), 0);
+
+        document.getElementById("stat-completed").textContent = String(completedCount);
+        document.getElementById("stat-notes").textContent = String(noteCount);
+        document.getElementById("stat-highlights").textContent = String(hlCount);
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = entries.filter(([dateStr, j]) => {
+          if (!q) return true;
+          const sched = hasAnyScheduleEntry(dateStr) ? getScheduleEntry(dateStr) : null;
+          const hay = [dateStr, sched ? sched.ref : "", j.keyVerse, j.reflection, j.application, j.prayer]
+            .join(" ")
+            .toLowerCase();
+          return hay.includes(q);
+        });
+
+        const listEl = document.getElementById("journal-list-container");
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="card-surface rounded-2xl p-8 text-center space-y-2">
+              <p class="text-sm font-semibold">${q ? "검색 결과가 없습니다." : "아직 저장된 묵상 기록이 없습니다."}</p>
+              <p class="text-xs muted-text">${q ? "다른 키워드로 검색해 보세요." : "오늘의 QT 화면에서 첫 묵상을 기록하고 저장해 보세요."}</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(([dateStr, j]) => {
+          const sched = hasAnyScheduleEntry(dateStr) ? getScheduleEntry(dateStr) : null;
+          return `
+            <article class="card-surface rounded-2xl p-4 sm:p-5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold">${formatDateKorean(dateStr)}</span>
+                    ${j.completed ? `<span class="text-[10px] px-2 py-0.5 rounded-full accent-pill font-semibold">완료</span>` : ""}
+                  </div>
+                  <p class="text-sm font-bold mt-0.5" style="color: var(--accent);">${escapeHtml(sched ? sched.ref : dateStr)}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-open-journal="${dateStr}" class="px-2.5 py-1 rounded-lg subtle-surface text-xs font-medium">열기</button>
+                  <button type="button" data-delete-journal="${dateStr}" class="px-2.5 py-1 rounded-lg subtle-surface text-xs text-red-600 font-medium">삭제</button>
+                </div>
+              </div>
+              ${j.keyVerse ? `<p class="text-xs font-semibold subtle-surface rounded-lg px-3 py-2">“${escapeHtml(j.keyVerse)}”</p>` : ""}
+              ${j.reflection ? `<p class="text-sm leading-relaxed whitespace-pre-line">${escapeHtml(j.reflection)}</p>` : ""}
+              ${j.application ? `<p class="text-xs muted-text"><strong>적용:</strong> ${escapeHtml(j.application)}</p>` : ""}
+              ${j.prayer ? `<p class="text-xs muted-text italic"><strong>기도:</strong> ${escapeHtml(j.prayer)}</p>` : ""}
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderAll() {
+        applyAppearance();
+        renderTabs();
+        renderTodayView();
+        renderScheduleView();
+        renderJournalView();
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.getAttribute("data-tab");
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll(".font-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.fontSize = btn.getAttribute("data-font");
+          persistState();
+          applyAppearance();
+        });
+      });
+
+      document.getElementById("theme-cycle-btn").addEventListener("click", () => {
+        const order = ["warm", "light", "dark"];
+        const next = order[(order.indexOf(state.theme) + 1) % order.length];
+        state.theme = next;
+        persistState();
+        applyAppearance();
+        const names = { warm: "미색 종이 테마", light: "화이트 테마", dark: "다크 테마" };
+        showToast(names[next]);
+      });
+
+      document.getElementById("prev-day-btn").addEventListener("click", () => {
+        state.currentDate = shiftDate(state.currentDate, -1);
+        renderAll();
+      });
+
+      document.getElementById("next-day-btn").addEventListener("click", () => {
+        state.currentDate = shiftDate(state.currentDate, 1);
+        renderAll();
+      });
+
+      document.getElementById("jump-today-btn").addEventListener("click", () => {
+        state.currentDate = TODAY_ANCHOR;
+        renderAll();
+      });
+
+      document.querySelectorAll(".guide-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.guideTab = btn.getAttribute("data-guide-tab");
+          renderGuideContent(syncedData[state.currentDate] || null, hasAnyScheduleEntry(state.currentDate) ? getScheduleEntry(state.currentDate) : null);
+        });
+      });
+
+      document.getElementById("scripture-container").addEventListener("click", (e) => {
+        const verseRow = e.target.closest(".verse-row");
+        if (verseRow) {
+          const num = Number(verseRow.getAttribute("data-verse-num"));
+          const dateStr = state.currentDate;
+          const j = getJournal(dateStr);
+          const list = Array.isArray(j.highlights) ? [...j.highlights] : [];
+          const idx = list.indexOf(num);
+          if (idx >= 0) {
+            list.splice(idx, 1);
+          } else {
+            list.push(num);
+          }
+          state.journals[dateStr] = Object.assign({}, j, { highlights: list });
+          persistState();
+          renderTodayView();
+          renderJournalView();
+          return;
+        }
+
+        if (e.target.closest("#toggle-paste-box-btn")) {
+          const box = document.getElementById("custom-paste-box");
+          if (box) box.classList.toggle("hidden");
+          return;
+        }
+
+        if (e.target.closest("#save-custom-scripture-btn")) {
+          const ta = document.getElementById("custom-scripture-input");
+          if (!ta || !ta.value.trim()) {
+            showToast("본문 내용을 입력해 주세요.");
+            return;
+          }
+          const dateStr = state.currentDate;
+          const existing = hasAnyScheduleEntry(dateStr) ? getScheduleEntry(dateStr) : { ref: dateStr };
+          state.customSchedules[dateStr] = Object.assign({}, existing, { customText: ta.value.trim() });
+          persistState();
+          renderTodayView();
+          showToast("본문이 저장되었습니다.");
+          return;
+        }
+
+        if (e.target.closest("#edit-custom-text-btn")) {
+          const dateStr = state.currentDate;
+          const existing = state.customSchedules[dateStr];
+          const prevText = existing && existing.customText ? existing.customText : "";
+          if (existing) delete state.customSchedules[dateStr].customText;
+          renderTodayView();
+          const box = document.getElementById("custom-paste-box");
+          const ta = document.getElementById("custom-scripture-input");
+          if (box && ta) {
+            box.classList.remove("hidden");
+            ta.value = prevText;
+          }
+        }
+      });
+
+      document.getElementById("copy-highlights-to-note-btn").addEventListener("click", () => {
+        const rich = syncedData[state.currentDate];
+        const j = getJournal(state.currentDate);
+        if (!rich || !j.highlights || j.highlights.length === 0) return;
+        const allVerses = rich.pericopes.flatMap((p) => p.verses);
+        const sorted = [...j.highlights].sort((a, b) => a - b);
+        const text = sorted.map((n) => {
+          const found = allVerses.find((v) => v.num === n);
+          return found ? `${n}절 ${found.text}` : "";
+        }).filter(Boolean).join(" / ");
+        document.getElementById("input-key-verse").value = text;
+        showToast("선택한 구절을 핵심 말씀에 넣었습니다.");
+      });
+
+      document.getElementById("clear-highlights-btn").addEventListener("click", () => {
+        const j = getJournal(state.currentDate);
+        state.journals[state.currentDate] = Object.assign({}, j, { highlights: [] });
+        persistState();
+        renderTodayView();
+        renderJournalView();
+      });
+
+      document.getElementById("complete-toggle-btn").addEventListener("click", () => {
+        const dateStr = state.currentDate;
+        const j = getJournal(dateStr);
+        const now = new Date();
+        const stamp = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        state.journals[dateStr] = Object.assign({}, j, {
+          completed: !j.completed,
+          updatedAt: j.updatedAt || stamp
+        });
+        persistState();
+        renderAll();
+        showToast(state.journals[dateStr].completed ? "오늘의 묵상을 완료했습니다!" : "완료를 해제했습니다.");
+      });
+
+      document.getElementById("save-note-btn").addEventListener("click", () => {
+        const dateStr = state.currentDate;
+        const j = getJournal(dateStr);
+        const now = new Date();
+        const stamp = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        state.journals[dateStr] = Object.assign({}, j, {
+          keyVerse: document.getElementById("input-key-verse").value.trim(),
+          reflection: document.getElementById("input-reflection").value.trim(),
+          application: document.getElementById("input-application").value.trim(),
+          prayer: document.getElementById("input-prayer").value.trim(),
+          completed: true,
+          updatedAt: stamp
+        });
+        persistState();
+        renderAll();
+        showToast("묵상 노트가 저장되었습니다.");
+      });
+
+      document.getElementById("copy-qt-btn").addEventListener("click", () => {
+        const dateStr = state.currentDate;
+        const entry = hasAnyScheduleEntry(dateStr) ? getScheduleEntry(dateStr) : null;
+        const kv = document.getElementById("input-key-verse").value.trim();
+        const ref = document.getElementById("input-reflection").value.trim();
+        const app = document.getElementById("input-application").value.trim();
+        const pr = document.getElementById("input-prayer").value.trim();
+        const lines = [
+          `[${formatDateKorean(dateStr)} 생명의삶 QT]`,
+          `본문: ${entry ? entry.ref : dateStr}`,
+          kv ? `\n■ 핵심 말씀\n${kv}` : "",
+          ref ? `\n■ 묵상\n${ref}` : "",
+          app ? `\n■ 오늘의 적용\n${app}` : "",
+          pr ? `\n■ 기도\n${pr}` : ""
+        ].filter(Boolean).join("\n");
+        copyToClipboard(lines);
+      });
+
+      document.querySelectorAll(".month-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.scheduleMonth = btn.getAttribute("data-month");
+          renderScheduleView();
+        });
+      });
+
+      document.getElementById("schedule-container").addEventListener("click", (e) => {
+        const openMonthBtn = e.target.closest("[data-open-month]");
+        if (openMonthBtn) {
+          state.scheduleMonth = openMonthBtn.getAttribute("data-open-month");
+          renderScheduleView();
+          return;
+        }
+        const dateBtn = e.target.closest("[data-select-date]");
+        if (dateBtn) {
+          state.currentDate = dateBtn.getAttribute("data-select-date");
+          state.activeTab = "today";
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      const importModal = document.getElementById("import-modal");
+      document.getElementById("open-import-schedule-btn").addEventListener("click", () => {
+        importModal.classList.remove("hidden");
+      });
+      document.getElementById("close-import-modal-btn").addEventListener("click", () => {
+        importModal.classList.add("hidden");
+      });
+      document.getElementById("cancel-import-btn").addEventListener("click", () => {
+        importModal.classList.add("hidden");
+      });
+      document.getElementById("fill-sample-json-btn").addEventListener("click", () => {
+        document.getElementById("schedule-json-input").value = JSON.stringify({
+          "2027-02-01": { ref: "누가복음 9:1~9", title: "열두 제자를 보내시는 예수님" },
+          "2027-02-02": { ref: "누가복음 9:10~17", title: "오병이어의 기적" }
+        }, null, 2);
+      });
+      document.getElementById("confirm-import-btn").addEventListener("click", () => {
+        const raw = document.getElementById("schedule-json-input").value.trim();
+        if (!raw) {
+          showToast("JSON 데이터를 입력해 주세요.");
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed !== "object" || Array.isArray(parsed)) {
+            showToast("날짜를 키로 하는 JSON 객체 형식이어야 합니다.");
+            return;
+          }
+          let count = 0;
+          Object.entries(parsed).forEach(([k, v]) => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && v.ref) {
+              state.customSchedules[k] = v;
+              count++;
+            }
+          });
+          if (count === 0) {
+            showToast("유효한 날짜(YYYY-MM-DD) 항목이 없습니다.");
+            return;
+          }
+          persistState();
+          importModal.classList.add("hidden");
+          renderAll();
+          showToast(`${count}일치 스케줄이 추가되었습니다.`);
+        } catch (err) {
+          showToast("JSON 형식이 올바르지 않습니다.");
+        }
+      });
+
+      document.getElementById("journal-search-input").addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        renderJournalView();
+      });
+
+      const deleteModal = document.getElementById("delete-modal");
+      document.getElementById("journal-list-container").addEventListener("click", (e) => {
+        const openBtn = e.target.closest("[data-open-journal]");
+        if (openBtn) {
+          state.currentDate = openBtn.getAttribute("data-open-journal");
+          state.activeTab = "today";
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        const delBtn = e.target.closest("[data-delete-journal]");
+        if (delBtn) {
+          const targetDate = delBtn.getAttribute("data-delete-journal");
+          state.pendingDeleteDate = targetDate;
+          document.getElementById("delete-modal-desc").textContent = `${formatDateKorean(targetDate)} 묵상 기록을 삭제할까요?`;
+          deleteModal.classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("cancel-delete-btn").addEventListener("click", () => {
+        state.pendingDeleteDate = null;
+        deleteModal.classList.add("hidden");
+      });
+
+      document.getElementById("confirm-delete-btn").addEventListener("click", () => {
+        if (state.pendingDeleteDate) {
+          delete state.journals[state.pendingDeleteDate];
+          state.pendingDeleteDate = null;
+          persistState();
+          deleteModal.classList.add("hidden");
+          renderAll();
+          showToast("묵상 기록이 삭제되었습니다.");
+        }
+      });
+
+      document.getElementById("export-backup-btn").addEventListener("click", () => {
+        const payload = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          journals: state.journals,
+          customSchedules: state.customSchedules
+        }, null, 2);
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `my_qt_backup_${TODAY_ANCHOR}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("백업 JSON 파일을 다운로드했습니다.");
+      });
+
+      const backupInput = document.getElementById("backup-file-input");
+      document.getElementById("import-backup-btn").addEventListener("click", () => {
+        backupInput.click();
+      });
+
+      backupInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (data.journals && typeof data.journals === "object") {
+              state.journals = Object.assign({}, state.journals, data.journals);
+            }
+            if (data.customSchedules && typeof data.customSchedules === "object") {
+              state.customSchedules = Object.assign({}, state.customSchedules, data.customSchedules);
+            }
+            persistState();
+            renderAll();
+            showToast("백업을 성공적으로 복원했습니다.");
+          } catch (err) {
+            showToast("백업 파일을 읽을 수 없습니다.");
+          }
+          backupInput.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      loadState();
+      renderAll();
+      loadSyncedJson();
+    })();
+  </script>
+</body>
+</html>
