@@ -21,6 +21,17 @@ def get_today_kst() -> str:
     return datetime.datetime.now(KST).strftime("%Y-%m-%d")
 
 
+def decode_html(raw_bytes: bytes) -> str:
+    for enc in ("utf-8", "cp949", "euc-kr"):
+        try:
+            text = raw_bytes.decode(enc)
+            if "생명의삶" in text or "오늘의" in text:
+                return text
+        except UnicodeDecodeError:
+            continue
+    return raw_bytes.decode("utf-8", errors="replace")
+
+
 def fetch_duranno_qt(date_str: str) -> dict:
     headers = {
         "User-Agent": (
@@ -28,19 +39,18 @@ def fetch_duranno_qt(date_str: str) -> dict:
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
     }
-    resp = requests.get(DURANNO_QT_URL, params={"qtDate": date_str}, headers=headers, timeout=20)
+    params = {"qtDate": date_str} if os.environ.get("QT_DATE", "").strip() else None
+    resp = requests.get(DURANNO_QT_URL, params=params, headers=headers, timeout=20)
     resp.raise_for_status()
-    if not resp.encoding or resp.encoding.lower() == "iso-8859-1":
-        resp.encoding = resp.apparent_encoding or "utf-8"
 
-    soup = BeautifulSoup(resp.text, "html.parser")
+    html = decode_html(resp.content)
+    soup = BeautifulSoup(html, "html.parser")
     text_lines = [line.strip() for line in soup.get_text("\n").splitlines() if line.strip()]
 
     title = ""
     ref = ""
     hymn = ""
 
-    # Parse title & reference from header area
     for i, line in enumerate(text_lines):
         m = re.match(r"^([가-힣]+\s*\d+\s*:\s*\d+(?:~\d+(?::\d+)?)?)(.*)$", line)
         if m and not ref:
@@ -50,46 +60,68 @@ def fetch_duranno_qt(date_str: str) -> dict:
                 title = rest
             elif i + 1 < len(text_lines):
                 title = text_lines[i + 1]
-        if line.startswith("(새 ") or line.startswith("(통 "):
+        if (line.startswith("(새 ") or line.startswith("(통 ")) and not hymn:
             hymn = line.strip("()")
-            break
 
-    # Extract verses (numbered lines)
     pericopes = []
     current_heading = title or ref or "오늘의 말씀"
     current_verses = []
 
     in_passage = False
-    for line in text_lines:
-        if "역본 선택" in line:
+    i = 0
+    while i < len(text_lines):
+        line = text_lines[i]
+
+        if "우리말성경" in line or "역본 선택" in line:
             in_passage = True
+            i += 1
             continue
+
         if not in_passage:
+            i += 1
             continue
-        if "아멘하셨습니다" in line or "QT 페이지 콘텐츠 변경 안내" in line:
+
+        if (
+            "아멘하셨습니다" in line
+            or "QT 페이지 콘텐츠 변경 안내" in line
+            or "개역개정 성경본문의 저작권" in line
+            or "QT 다이어리 쓰기" in line
+        ):
             break
 
-        # Subheading pattern like "하나님이 정하신 분량 안에서 10:12~16"
+        # 소제목 (예: "그리스도의 순결한 신부 11:1~4")
         sub_m = re.match(r"^(.+?)\s+(\d+:\d+~\d+(?::\d+)?)$", line)
         if sub_m and not re.match(r"^\d+", line):
             if current_verses:
                 pericopes.append({"heading": current_heading, "verses": current_verses})
                 current_verses = []
             current_heading = f"{sub_m.group(1)} ({sub_m.group(2)})"
+            i += 1
             continue
 
-        # Verse line pattern: "12 우리는 ..." or "12, 우리는 ..."
-        v_m = re.match(r"^(\d+)[,\.\s]+(.+)$", line)
-        if v_m:
-            v_num = int(v_m.group(1))
-            v_text = v_m.group(2).strip()
-            current_verses.append({"num": v_num, "text": v_text})
+        # 한 줄에 절 번호와 본문이 함께 있는 경우
+        v_same = re.match(r"^(\d{1,3})[,\.\s]+(.+)$", line)
+        if v_same and "명이" not in v_same.group(2):
+            current_verses.append({"num": int(v_same.group(1)), "text": v_same.group(2).strip()})
+            i += 1
+            continue
+
+        # 절 번호와 본문이 다음 줄로 나뉘어 있는 경우
+        v_only = re.match(r"^(\d{1,3})[,\.]?$", line)
+        if v_only and i + 1 < len(text_lines):
+            next_line = text_lines[i + 1]
+            if not re.match(r"^\d{1,3}[,\.]?$", next_line) and "아멘" not in next_line:
+                current_verses.append({"num": int(v_only.group(1)), "text": next_line})
+                i += 2
+                continue
+
+        i += 1
 
     if current_verses:
         pericopes.append({"heading": current_heading, "verses": current_verses})
 
     if not pericopes:
-        raise RuntimeError(f"성경 본문을 파싱하지 못했습니다 (date={date_str}). 페이지 구조가 변경되었을 수 있습니다.")
+        raise RuntimeError(f"성경 본문을 파싱하지 못했습니다 (date={date_str}).")
 
     return {
         "date": date_str,
@@ -101,29 +133,32 @@ def fetch_duranno_qt(date_str: str) -> dict:
 
 
 def generate_meditation_guide(qt_entry: dict) -> dict:
+    fallback = {
+        "background": "오늘 본문의 문맥과 배경을 살피며 하나님의 뜻을 묵상해 보세요.",
+        "terms": [],
+        "crossRefs": [],
+        "meditation": "오늘 본문을 천천히 다시 읽으며 내 마음에 머무는 구절을 붙잡고 묵상해 보세요.",
+        "questions": [
+            "오늘 본문에서 하나님은 어떤 분으로 나타나시나요?",
+            "오늘 하루 내가 순종하고 적용할 한 가지는 무엇인가요?"
+        ],
+        "prayer": "주님, 오늘 주신 말씀을 따라 살아가는 하루가 되게 하소서. 아멘."
+    }
+
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return {
-            "background": "GEMINI_API_KEY가 설정되지 않아 자동 묵상 가이드를 생성하지 않았습니다. GitHub Secrets에 키를 등록하면 매일 AI 묵상 가이드가 함께 생성됩니다.",
-            "terms": [],
-            "crossRefs": [],
-            "meditation": "오늘 본문을 천천히 다시 읽으며 내 마음에 머무는 구절을 붙잡고 묵상해 보세요.",
-            "questions": [
-                "오늘 본문에서 하나님은 어떤 분으로 나타나시나요?",
-                "오늘 하루 내가 순종하고 적용할 한 가지는 무엇인가요?"
-            ],
-            "prayer": "주님, 오늘 주신 말씀을 따라 살아가는 하루가 되게 하소서. 아멘."
-        }
+        return fallback
 
-    from google import genai
-    from google.genai import types
+    try:
+        from google import genai
+        from google.genai import types
 
-    verses_text = "\n".join(
-        f"[{p['heading']}]\n" + "\n".join(f"{v['num']} {v['text']}" for v in p["verses"])
-        for p in qt_entry["pericopes"]
-    )
+        verses_text = "\n".join(
+            f"[{p['heading']}]\n" + "\n".join(f"{v['num']} {v['text']}" for v in p["verses"])
+            for p in qt_entry["pericopes"]
+        )
 
-    prompt = f"""다음은 오늘({qt_entry['date']}) 생명의삶 큐티 본문(개역개정)입니다.
+        prompt = f"""다음은 오늘({qt_entry['date']}) 생명의삶 큐티 본문(개역개정)입니다.
 본문 범위: {qt_entry['ref']}
 제목: {qt_entry['title']}
 
@@ -139,15 +174,18 @@ def generate_meditation_guide(qt_entry: dict) -> dict:
 - prayer (string): 본문을 붙들고 드리는 짧은 마무리 기도 (3~4문장)
 """
 
-    client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-        ),
-    )
-    return json.loads(response.text)
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+            ),
+        )
+        return json.loads(response.text)
+    except Exception as e:
+        print(f"[WARN] Gemini guide generation failed: {e}")
+        return fallback
 
 
 def main() -> int:
@@ -168,8 +206,6 @@ def main() -> int:
             db = {}
 
     db[date_str] = qt_entry
-
-    # Keep sorted by date (most recent 120 entries)
     sorted_keys = sorted(db.keys())[-120:]
     trimmed_db = {k: db[k] for k in sorted_keys}
 
