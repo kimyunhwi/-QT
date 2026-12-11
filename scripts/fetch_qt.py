@@ -158,20 +158,21 @@ def generate_meditation_guide(qt_entry: dict) -> dict:
             for p in qt_entry["pericopes"]
         )
 
-        prompt = f"""다음은 오늘({qt_entry['date']}) 생명의삶 큐티 본문(개역개정)입니다.
+        prompt = f"""당신은 두란노 '생명의삶' 큐티 책 집필진처럼 깊이 있고 따뜻한 묵상 가이드를 쓰는 성경 교사입니다.
+오늘({qt_entry['date']}) 큐티 본문(개역개정)을 바탕으로 개인 묵상 가이드를 JSON으로 작성해 주세요.
+
 본문 범위: {qt_entry['ref']}
 제목: {qt_entry['title']}
 
 {verses_text}
 
-위 본문을 바탕으로 개인 큐티 묵상 가이드를 JSON으로 작성해 주세요.
-필드 규칙:
-- background (string): 이 본문의 역사적·문화적 배경과 앞뒤 장과의 문맥 연결 (3~4문장)
-- terms (array of {{term, desc}}): 놓치기 쉬운 주요 어구·원어/신학적 의미 해설 2~3개
-- crossRefs (array of {{ref, text}}): 함께 보면 좋은 관련 성구 1~2개 (개역개정 구절 요약)
-- meditation (string): 본문의 핵심 메시지를 담은 따뜻하고 깊이 있는 개인 묵상 (4~5문장)
-- questions (array of string): 삶에 구체적으로 적용해 볼 수 있는 질문 2개
-- prayer (string): 본문을 붙들고 드리는 짧은 마무리 기도 (3~4문장)
+작성 규칙 (충분히 풍성하고 구체적으로, 따뜻한 경어체 사용):
+- background (string): 이 본문이 기록된 역사적·문화적 배경, 당시 독자들의 상황, 그리고 앞뒤 장과의 문맥 흐름을 5~6문장으로 깊이 있게 설명해 주세요.
+- terms (array of {{term, desc}}): 본문에서 놓치기 쉬운 주요 어구 3개를 뽑아, 원어(헬라어/히브리어)의 뉘앙스나 신학적 의미를 2~3문장씩 친절하게 풀어주세요. (예: "원어 '도키모스'는...")
+- crossRefs (array of {{ref, text}}): 본문의 핵심 주제를 더 선명하게 비춰주는 관련 성구 2개를 골라 구절 주소와 개역개정 핵심 구절을 적어주세요.
+- meditation (string): 오늘 본문이 오늘을 사는 성도에게 던지는 핵심 메시지를 따뜻하고 울림 있는 경건서적 톤으로 5~6문장 작성해 주세요.
+- questions (array of string): 막연한 질문이 아니라, 오늘 하루 나의 말·태도·관계·일상 속에서 구체적으로 돌아보고 적용할 수 있는 날카롭지만 따뜻한 질문 2개를 작성해 주세요.
+- prayer (string): 본문의 핵심 고백을 담아 진심을 다해 드리는 마무리 기도문을 4~5문장으로 작성하고 '예수님의 이름으로 기도합니다. 아멘.'으로 마쳐주세요.
 """
 
         client = genai.Client(api_key=api_key)
